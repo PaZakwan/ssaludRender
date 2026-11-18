@@ -50,7 +50,7 @@ const VacunaInsumoSchema = new mongoose.Schema({
     _id: false,
     type: [
       {
-        // para estadistica
+        // para reportes
         unidad: {
           type: String,
           required: [true, "La Unidad de Edad del Grupo Etario es necesaria."],
@@ -65,9 +65,6 @@ const VacunaInsumoSchema = new mongoose.Schema({
               message: "{PATH} El rango debe poseer dos valores [min,max).",
             },
           ],
-        },
-        objetivo_anual: {
-          type: Number,
         },
       },
     ],
@@ -100,6 +97,34 @@ const VacunaInsumoSchema = new mongoose.Schema({
       {
         type: String,
         enum: ["Media dosis", "Doble dosis"],
+      },
+    ],
+    default: void 0,
+  },
+
+  objetivo_anual: {
+    _id: false,
+    type: [
+      {
+        // para reportes
+        dosis: {
+          type: String,
+          required: [true, "La Dosis del Objetivo Anual es necesaria."],
+        },
+        objetivo: {
+          type: Number,
+          validate: [
+            {
+              validator: function (val) {
+                return val > 0;
+              },
+              message: "El Objetivo Anual debe ser positivo.",
+            },
+          ],
+        },
+        only_embarazadas: {
+          type: Boolean,
+        },
       },
     ],
     default: void 0,

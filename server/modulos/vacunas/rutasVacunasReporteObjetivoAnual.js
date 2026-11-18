@@ -5,9 +5,7 @@ const {verificaToken, verificaArrayPropValue} = require(
 );
 
 const {errorMessage} = require(process.env.MAIN_FOLDER + "/tools/errorHandler");
-const {isObjectIdValid, dateUTC, getEdadUnidades, valorInRangoArray} = require(
-  process.env.MAIN_FOLDER + "/tools/object"
-);
+const {isObjectIdValid, dateUTC} = require(process.env.MAIN_FOLDER + "/tools/object");
 const {mesShortNames, redondearA2Decimales} = require(process.env.MAIN_FOLDER + "/tools/string");
 
 const VacunaInsumo = require("./models/vacuna_insumo");
@@ -16,19 +14,55 @@ const VacunaAplicacion = require("./models/vacuna_aplicacion");
 const app = express();
 
 // bucle de 12 [mesShortNames] para las prop aplicaciones, acumulativo y porcentaje
-const createMesColumns = ({obj = {}}) => {
-  mesShortNames.forEach((mes) => {
-    ["Aplicaciones", "Acumulativo", "Porcentaje"].forEach((post) => {
-      obj[`${mes} - ${post}`] = 0;
-    });
+const createMesColumns = ({obj = {}, objetivo = {}, aplicacionesDB = {}}) => {
+  mesShortNames.forEach((mes, indexMes) => {
+    // cargar cantidad de aplicaciones (depende si dosis es "Todas" y luego si es embarazadas)
+    if (objetivo._id) {
+      if (objetivo.objetivo_anual?.["dosis"] === "Todas") {
+        if (objetivo.objetivo_anual["only_embarazadas"]) {
+          obj[`${mes} - Aplicaciones`] =
+            aplicacionesDB[`${obj.id_vacuna}-${indexMes + 1}`]?.total_embarazadas ?? 0;
+        } else {
+          obj[`${mes} - Aplicaciones`] =
+            aplicacionesDB[`${obj.id_vacuna}-${indexMes + 1}`]?.total_aplicaciones ?? 0;
+        }
+      } else {
+        if (objetivo.objetivo_anual["only_embarazadas"]) {
+          obj[`${mes} - Aplicaciones`] =
+            aplicacionesDB[`${obj.id_vacuna}-${indexMes + 1}`]?.dosis_embarazadas?.[
+              objetivo.objetivo_anual?.["dosis"]
+            ] ?? 0;
+        } else {
+          obj[`${mes} - Aplicaciones`] =
+            aplicacionesDB[`${obj.id_vacuna}-${indexMes + 1}`]?.dosis?.[
+              objetivo.objetivo_anual?.["dosis"]
+            ] ?? 0;
+        }
+      }
+    } else {
+      obj[`${mes} - Aplicaciones`] =
+        aplicacionesDB[`${obj.id_vacuna}-${indexMes + 1}`]?.total_aplicaciones ?? 0;
+    }
+
+    // Calculando Acumulativo
+    const acumulativoTemp =
+      obj[`${mes} - Aplicaciones`] + (obj[`${mesShortNames[indexMes - 1]} - Acumulativo`] ?? 0);
+
+    obj[`${mes} - Acumulativo`] = acumulativoTemp;
+
+    // Calculando Porcentaje
+    obj[`${mes} - Porcentaje`] =
+      obj.Objetivo > 0
+        ? `${redondearA2Decimales((acumulativoTemp * 100) / obj.Objetivo)} %`
+        : "No Objetivo";
   });
 };
 
 // ============================
-// Mostrar Aplicaciones y Porcentaje acumulativo Mensual del año por Vacuna con su Grupo Etario respecto a la Poblacion Objetivo Anual.
+// Mostrar Aplicaciones y Porcentaje acumulativo Mensual del año por Vacuna con su Dosis respecto a la Poblacion Objetivo Anual.
 //  Filtro: OPCIONALES(areas-insumos) -> tomar fecha actual para filtrar desde inicio del año hasta el final del mismo
 //                      (si fecha actual es enero, tomar año pasado)
-//  Out:    Vacuna <-> Grupo Etario <-> Objetivo Anual <-> [Enero-Diciembre]-Aplicaciones <-> [Enero-Diciembre]-Objetivo(Acumulativo) <-> Total-Aplicaciones
+//  Out:    Vacuna <-> Dosis <-> Objetivo Anual <-> [Enero-Diciembre]-Aplicaciones <-> [Enero-Diciembre]-Objetivo(Acumulativo) <-> Total-Aplicaciones
 // ============================
 app.get(
   "/vacunas/reporte/objetivo-anual",
@@ -108,22 +142,22 @@ app.get(
         }
       }
 
-      // Obtener vacunas que tienen grupos etarios con objetivo anual
+      // Obtener vacunas que tienen objetivo anual
       let objetivosAnualDB = await VacunaInsumo.aggregate()
         .match({
           _id: filtro.insumo ?? {$exists: true},
           categoria: "Vacuna",
-          "grupo_etario.objetivo_anual": {$exists: true},
+          "objetivo_anual.objetivo": {$exists: true},
         })
         .project({
           _id: 1,
           nombre: 1,
-          grupo_etario: 1,
+          objetivo_anual: 1,
         })
         .sort({nombre: 1})
-        .unwind({path: "$grupo_etario"})
+        .unwind({path: "$objetivo_anual"})
         .match({
-          "grupo_etario.objetivo_anual": {$exists: true},
+          "objetivo_anual.objetivo": {$exists: true},
         })
         .exec();
 
@@ -137,20 +171,34 @@ app.get(
         ),
       };
 
-      // Obtener Aplicaciones Agrupadas por vacuna - mes -> lista de pacientes +edad_unidad +edad_valor
+      // Obtener Aplicaciones Agrupadas por vacuna - mes -> total_aplicaciones; total_embarazadas; [dosis]; [dosis_embarazadas];
       let aplicacionesDB = await VacunaAplicacion.aggregate()
         .match(filtro)
         .group({
           _id: {
             insumo: "$insumo",
             mes: {$month: "$fecha"},
+            dosis: "$dosis",
           },
-          total_aplicaciones: {$sum: 1},
-          pacientes: {
-            $push: {
-              edad_unidad: {$ifNull: ["$edad_unidad", null]},
-              edad_valor: {$ifNull: ["$edad_valor", null]},
+          dosis_aplicaciones: {$sum: 1},
+          dosis_embarazadas: {
+            $sum: {
+              $cond: [{$gt: ["$embarazada_semana", null]}, 1, 0],
             },
+          },
+        })
+        .group({
+          _id: {
+            insumo: "$_id.insumo",
+            mes: "$_id.mes",
+          },
+          total_aplicaciones: {$sum: "$dosis_aplicaciones"},
+          total_embarazadas: {$sum: "$dosis_embarazadas"},
+          dosis_arr: {
+            $push: {k: {$ifNull: ["$_id.dosis", "S/D"]}, v: "$dosis_aplicaciones"},
+          },
+          dosis_emb_arr: {
+            $push: {k: {$ifNull: ["$_id.dosis", "S/D"]}, v: "$dosis_embarazadas"},
           },
         })
         .project({
@@ -158,121 +206,86 @@ app.get(
           insumo: "$_id.insumo",
           mes: "$_id.mes",
           total_aplicaciones: 1,
-          pacientes: 1,
+          total_embarazadas: 1,
+          dosis: {$arrayToObject: "$dosis_arr"},
+          dosis_embarazadas: {$arrayToObject: "$dosis_emb_arr"},
         })
         .sort({mes: 1})
         .exec();
 
-      // Crear reporteObj BASE con objetivosAnualDB -> con las props finales inicializadas en cero.
-      // MASTER KEY -> insumo(id)-grupo_etario["unidad"]-grupo_etario["value"][0]
-      // y TOTAL KEY -> insumo(id)-total
+      // aplicacionesDB -> formato de objeto
+      aplicacionesDB = Object.fromEntries(
+        aplicacionesDB.map((item) => [`${item.insumo}-${item.mes}`, item])
+      );
+
+      // Crear reporteObj BASE con objetivosAnualDB -> con las props finales inicializadas.
+      // MASTER KEY -> insumo(id)-dosis-especial
+      // y Todas KEY -> insumo(id)-todas
       let reporteObj = {};
-      let insumoTotalTemp = {id_vacuna: null, nombre: null, objetivo: 0};
+      let insumoTodasTemp = {id_vacuna: null, nombre: null, objetivo: 0, definido: null};
       objetivosAnualDB.forEach((objetivo) => {
-        // grupo "total" cuando cambia la vacuna y despues fuera del bucle (ultimo "total")
-        if (insumoTotalTemp.id_vacuna && insumoTotalTemp.id_vacuna !== objetivo._id.toString()) {
-          reporteObj[`${insumoTotalTemp.id_vacuna}-total`] = {
-            id_vacuna: insumoTotalTemp.id_vacuna,
-            Vacuna: insumoTotalTemp.nombre,
-            "Grupo Etario": "TOTAL",
-            Objetivo: insumoTotalTemp.objetivo,
+        // grupo de dosis "todas" cuando cambia la vacuna y despues fuera del bucle (ultimo "todas")
+        if (insumoTodasTemp.id_vacuna && insumoTodasTemp.id_vacuna !== objetivo._id.toString()) {
+          reporteObj[`${insumoTodasTemp.id_vacuna}-Todas`] = {
+            id_vacuna: insumoTodasTemp.id_vacuna,
+            Vacuna: insumoTodasTemp.nombre,
+            Dosis: "Todas",
+            Objetivo: insumoTodasTemp.objetivo,
           };
           createMesColumns({
-            obj: reporteObj[`${insumoTotalTemp.id_vacuna}-total`],
+            obj: reporteObj[`${insumoTodasTemp.id_vacuna}-Todas`],
+            aplicacionesDB,
           });
-          insumoTotalTemp.objetivo = 0;
+          insumoTodasTemp.objetivo = 0;
+          insumoTodasTemp.definido = null;
         }
-        // grupos etarios en 0
+        // dosis en 0
         reporteObj[
-          `${objetivo._id}-${objetivo.grupo_etario["unidad"]}-${objetivo.grupo_etario["value"][0]}`
+          `${objetivo._id}-${objetivo.objetivo_anual["dosis"]}${objetivo.objetivo_anual["only_embarazadas"] ? "-only_embarazadas" : ""}`
         ] = {
           id_vacuna: objetivo._id.toString(),
           Vacuna: objetivo.nombre,
-          "Grupo Etario": `${objetivo.grupo_etario["value"][0]}-${objetivo.grupo_etario["value"][1]} [${objetivo.grupo_etario["unidad"]}]`,
-          Objetivo: objetivo.grupo_etario["objetivo_anual"],
+          Dosis: `${objetivo.objetivo_anual["dosis"]}${objetivo.objetivo_anual["only_embarazadas"] ? " (Embarazadas)" : ""}`,
+          Objetivo: objetivo.objetivo_anual["objetivo"],
         };
         createMesColumns({
           obj: reporteObj[
-            `${objetivo._id}-${objetivo.grupo_etario["unidad"]}-${objetivo.grupo_etario["value"][0]}`
+            `${objetivo._id}-${objetivo.objetivo_anual["dosis"]}${objetivo.objetivo_anual["only_embarazadas"] ? "-only_embarazadas" : ""}`
           ],
+          objetivo,
+          aplicacionesDB,
         });
-        insumoTotalTemp.id_vacuna = objetivo._id.toString();
-        insumoTotalTemp.nombre = objetivo.nombre;
-        insumoTotalTemp.objetivo += objetivo.grupo_etario["objetivo_anual"];
+        insumoTodasTemp.id_vacuna = objetivo._id.toString();
+        insumoTodasTemp.nombre = objetivo.nombre;
+        if (
+          objetivo.objetivo_anual["dosis"] === "Todas" &&
+          !objetivo.objetivo_anual["only_embarazadas"]
+        ) {
+          insumoTodasTemp.objetivo = objetivo.objetivo_anual["objetivo"];
+          insumoTodasTemp.definido = true;
+        }
+        if (!insumoTodasTemp.definido) {
+          insumoTodasTemp.objetivo += objetivo.objetivo_anual["only_embarazadas"]
+            ? 0
+            : objetivo.objetivo_anual["objetivo"];
+        }
       });
-      // ultimo grupo "total"
-      reporteObj[`${insumoTotalTemp.id_vacuna}-total`] = {
-        id_vacuna: insumoTotalTemp.id_vacuna,
-        Vacuna: insumoTotalTemp.nombre,
-        "Grupo Etario": "TOTAL",
-        Objetivo: insumoTotalTemp.objetivo,
+      // ultimo grupo de dosis "Todas"
+      reporteObj[`${insumoTodasTemp.id_vacuna}-Todas`] = {
+        id_vacuna: insumoTodasTemp.id_vacuna,
+        Vacuna: insumoTodasTemp.nombre,
+        Dosis: "Todas",
+        Objetivo: insumoTodasTemp.objetivo,
       };
       createMesColumns({
-        obj: reporteObj[`${insumoTotalTemp.id_vacuna}-total`],
+        obj: reporteObj[`${insumoTodasTemp.id_vacuna}-Todas`],
+        aplicacionesDB,
       });
-      insumoTotalTemp = null;
+      insumoTodasTemp = null;
 
-      // RECORRER LAS APLICACIONES OBTENIDAS DE DB
-      // -> EN CADA primera iteracion cargar el "total" del mes en el grupo "total".
-      // -> Y EN CADA paciente de la lista de pacientes
-      //    VER edad_unidad, edad_valor para determinar grupo etario donde pertenece.
-      aplicacionesDB.forEach((aplicacion) => {
-        // mes-total-aplicaciones
-        reporteObj[`${aplicacion.insumo}-total`][
-          `${mesShortNames[aplicacion.mes - 1]} - Aplicaciones`
-        ] = aplicacion.total_aplicaciones;
-
-        // recorrer lista de aplicaciones y asignar grupo etario
-        aplicacion["pacientes"].forEach((paciente) => {
-          const pacienteEdadUnidades = getEdadUnidades({
-            edad_valor: paciente.edad_valor,
-            edad_unidad: paciente.edad_unidad,
-          });
-          // error de edad -> no cuenta
-          if (pacienteEdadUnidades.error) return;
-          // Objetivos Etarios buscados
-          objetivosAnualDB
-            .filter((objetivo) => objetivo._id.toString() === aplicacion.insumo.toString())
-            // Recorremos los de la vacuna en cuestion
-            .forEach((objetivo) => {
-              const existe = valorInRangoArray({
-                valor: pacienteEdadUnidades[objetivo.grupo_etario["unidad"]],
-                rangoArray: objetivo.grupo_etario["value"],
-              });
-              // no existe o error de rango -> no cuenta
-              if (existe === false || existe.error) return;
-              // existe contamos
-              reporteObj[
-                `${aplicacion.insumo}-${objetivo.grupo_etario["unidad"]}-${objetivo.grupo_etario["value"][0]}`
-              ][`${mesShortNames[aplicacion.mes - 1]} - Aplicaciones`]++;
-            });
-        });
-      });
       // limpiando variable de DB
       objetivosAnualDB = null;
       aplicacionesDB = null;
-
-      // CALCULO
-      // Recorrer grupos en reporteObj
-      Object.keys(reporteObj).forEach((grupo) => {
-        mesShortNames.forEach((mes, indexMes) => {
-          // calculando acumulativo
-          const acumulativoTemp =
-            reporteObj[grupo][`${mes} - Aplicaciones`] +
-            (reporteObj[grupo][`${mesShortNames[indexMes - 1]} - Acumulativo`] ?? 0);
-
-          reporteObj[grupo][`${mes} - Acumulativo`] = acumulativoTemp;
-
-          // calculando porcentaje
-          if (reporteObj[grupo].Objetivo > 0) {
-            reporteObj[grupo][`${mes} - Porcentaje`] = `${redondearA2Decimales(
-              (acumulativoTemp * 100) / reporteObj[grupo].Objetivo
-            )} %`;
-          } else {
-            reporteObj[grupo][`${mes} - Porcentaje`] = "No Objetivo";
-          }
-        });
-      });
 
       return res.status(200).json({
         ok: true,

@@ -1,25 +1,21 @@
 
-
-# Ignora todos los archivos con las siguientes extenciones
-*.exe
-*.bat
+# Ignora extenciones
 *.log
 
-
-# Ignora la carpeta node_modules
+# Ignora carpetas
 node_modules/
-public2/
-sgs/
 server/config/cert/*
 file_server/uploads/*
 file_server/logs/*
 file_server/opciones/*
 .continue/
+archivos_otros/img tools/procesados/*
 
 # Ignora archivos
 public/static/config.json
 publicOld/static/config.json
 nodemon.json
+archivos_otros/network tools/Network_Port_Report.csv
 
 # omitir ignoracion xD
 !server/config/cert/LEER cert.txt

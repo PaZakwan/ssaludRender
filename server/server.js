@@ -14,7 +14,6 @@ const schedule_task = require("./schedule_task");
 // WebServer + API Routes
 const gracefulShutdown = require("http-graceful-shutdown");
 const express = require("express");
-const history = require("connect-history-api-fallback");
 const cors = require("cors");
 const helmet = require("helmet");
 
@@ -25,8 +24,21 @@ const http = require("http");
 const https = require("https");
 const fs = require("fs");
 
+// Reverse Proxy
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", true);
+
+  app.use((req, res, next) => {
+    // Si 'trust proxy' activo, revisa que la url del proxy sea segura sino redirecciona.
+    if (!req.secure) {
+      return res.redirect(`https://${req.headers.host}${req.url}`);
+    }
+    next();
+  });
+}
+
 // ============================
-// CORS configuración para permitir acceso.
+// CORS config para permitir acceso.
 // ============================
 app.use(cors(JSON.parse(process.env.CORS)));
 
@@ -62,14 +74,6 @@ if (process.env.NODE_ENV === "dev") {
   );
 }
 
-// Configuración para el re-direccionamiento de Vue
-app.use(
-  history({
-    verbose: false,
-    disableDotRule: false,
-  })
-);
-
 // Seguridad para los headers de HTTP
 app.use(
   helmet({
@@ -87,8 +91,8 @@ app.use(
   })
 );
 
-// Rutas de la API
-const routes_API = require("./rutas_api_index");
+// Rutas de la APP
+const routes_APP = require("./rutas_app_index");
 
 const createAsyncServer = ({serverInstance, port}) => {
   return new Promise((resolve, reject) => {
@@ -100,16 +104,16 @@ const createAsyncServer = ({serverInstance, port}) => {
 };
 
 // FUNCION PARA INICIAR SERVIDOR WEB (folder public) Y SERVICIOS DE RUTAS API
-const webApiServerRun = async () => {
+const webAppServerRun = async () => {
   try {
     const activeServers = {mainServer: null, redirectServer: null};
 
-    //Revisando si esta en Heroku (onRender) Free Host
-    if (process.env.HEROKU) {
+    // Revisando si esta detras de un Proxy (Host)
+    if (process.env.TRUST_PROXY) {
       // Hosting Server
       const hostingServer = await createAsyncServer({serverInstance: app, port: process.env.PORT});
 
-      mensajeBackend(process.env.BASE_URL, process.env.PORT);
+      mensajeBackend(process.env.PORT);
       activeServers.mainServer = hostingServer;
     } else {
       // HTTP Server
@@ -119,18 +123,17 @@ const webApiServerRun = async () => {
       if (process.env.NODE_ENV === "dev") {
         // Servidor para desarrollo local del FrontEnd
         server80Instance = app;
-        logCallback = () => mensajeBackend(process.env.BASE_URL, 80);
+        logCallback = () => mensajeBackend(80);
       } else {
         // Redirect from http to https
         server80Instance = http.createServer((req, res) => {
           res.writeHead(301, {Location: `https://${req.headers["host"]}${req.url}`});
           res.end();
-          // res.redirect(301, `https://${req.headers['host']}${req.url}`);
         });
         logCallback = () =>
           clgEvento({
             name: "✅ Server",
-            evento: `Funcionando en ${process.env.BASE_URL}:80. Redirecciona al HTTPS`,
+            evento: `Funcionando en http://${process.env.BASE_URL}:80${process.env.SUBFOLDER_APP !== "/" ? process.env.SUBFOLDER_APP : ""}. Redirecciona al HTTPS`,
           });
       }
 
@@ -151,7 +154,7 @@ const webApiServerRun = async () => {
 
       // Ejecutamos los logs ahora que sabemos con certeza que están escuchando
       logCallback();
-      mensajeBackend(process.env.BASE_URL, process.env.PORT);
+      mensajeBackend(process.env.PORT);
     }
     return activeServers;
   } catch (error) {
@@ -172,8 +175,11 @@ const startSystem = async () => {
       maxIntentos: 10,
       tiempoEntreReintentos: 6 * 1000,
     });
-    // Carga las Rutas de la API.
-    await routes_API.startRutasApi({routerPrincipal: app, path: "/api"});
+    // Carga las Rutas de la APP.
+    await routes_APP.startRutasApp({
+      routerPrincipal: app,
+      apiPath: "/api",
+    });
     // Espera que se creen los modelos en las RUTAS
     clgEvento({
       name: "⚙️  Base de Datos",
@@ -208,7 +214,7 @@ const startSystem = async () => {
     // Carga las Tareas Cronologicas.
     const scheduleState = await schedule_task.scheduleRun();
     // Levanta el Servidor.
-    const webApiServer = await webApiServerRun();
+    const webAppServer = await webAppServerRun();
 
     // Apagado Seguro
     const opcionesShutdown = {
@@ -226,10 +232,10 @@ const startSystem = async () => {
           await schedule_task.scheduleClose();
           clgEvento({name: "🛑 Tareas Cronologicas", evento: "Tareas Programadas Detenidas"});
         }
-        if (webApiServer.redirectServer) {
+        if (webAppServer.redirectServer) {
           clgEvento({name: "⚠️  Server", evento: "Cerrando Redireccionador.."});
           await new Promise((resolve) => {
-            webApiServer.redirectServer.close(() => {
+            webAppServer.redirectServer.close(() => {
               clgEvento({name: "🛑 Server", evento: "Redireccionador Cerrado"});
               resolve();
             });
@@ -262,7 +268,7 @@ const startSystem = async () => {
       finally: () => clgEvento({name: "☠️  Sistema", evento: "Apagado Completo"}),
     };
 
-    const _testShutdown = gracefulShutdown(webApiServer.mainServer, opcionesShutdown);
+    const _testShutdown = gracefulShutdown(webAppServer.mainServer, opcionesShutdown);
 
     clgEvento({
       name: "🖥️  Sistema",
@@ -286,10 +292,23 @@ const startSystem = async () => {
 startSystem();
 
 // funciones de msjs
-const mensajeBackend = function (BASE_URL, PORT) {
+const mensajeBackend = function (PORT) {
+  let serverURL = "";
+  if (process.env.TRUST_PROXY || PORT === "443") {
+    serverURL += "https://";
+  } else {
+    serverURL += "http://";
+  }
+  serverURL += process.env.BASE_URL;
+  if (!process.env.TRUST_PROXY) {
+    serverURL += `:${PORT}`;
+  }
+  if (process.env.SUBFOLDER_APP !== "/") {
+    serverURL += process.env.SUBFOLDER_APP;
+  }
   clgEvento({
     name: "✅ Server",
-    evento: `Funcionando en ${BASE_URL}:${PORT}`,
+    evento: `Funcionando en ${serverURL} - Puerto ${PORT}`,
   });
 };
 

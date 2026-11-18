@@ -27,6 +27,7 @@ const listaInsumo = [
   "grupo_etario",
   "dosis_posibles",
   "qty_dosis_posibles",
+  "objetivo_anual",
   "estado",
 ];
 

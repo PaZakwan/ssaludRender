@@ -1,12 +1,12 @@
 // ============================
-//  Puerto
-// ============================
-process.env.PORT = process.env.PORT ?? 443;
-
-// ============================
 //  Entorno
 // ============================
 process.env.NODE_ENV = process.env.NODE_ENV ?? "dev";
+
+// ============================
+//  Puerto
+// ============================
+process.env.PORT = process.env.PORT ?? (process.env.NODE_ENV === "dev" ? 443 : 3000);
 
 // ============================
 //  Vencimiento del Token
@@ -21,11 +21,13 @@ process.env.CADUCIDAD_TOKEN = process.env.CADUCIDAD_TOKEN ?? "2h";
 // ============================
 //  Certificados SSL/TLS
 // ============================
-const path = require("path");
 
-process.env.KEY = path.join(__dirname, "cert/ssalud.key.pem");
-process.env.CERT = path.join(__dirname, "cert/ssalud.crt.pem");
-process.env.DH = path.join(__dirname, "cert/dhparam.pem");
+if (!process.env.TRUST_PROXY) {
+  const path = require("path");
+  process.env.KEY = path.join(__dirname, "cert/gisam.key.pem");
+  process.env.CERT = path.join(__dirname, "cert/gisam.crt.pem");
+  process.env.DH = path.join(__dirname, "cert/dhparam.pem");
+}
 
 // ============================
 //  IP LOCAL O SERVIDOR
@@ -42,6 +44,14 @@ if (!process.env.BASE_URL) {
 }
 
 // ============================
+//  SUBFOLDER_APP
+// ============================
+
+// "sub_folder"
+process.env.SUBFOLDER_APP = process.env.SUBFOLDER_APP ?? "/";
+process.env.SUBFOLDER_APP = `/${process.env.SUBFOLDER_APP.replace(/^\/|\/$/g, "")}`;
+
+// ============================
 //  Configuracion de CORS
 // ============================
 process.env.CORS = JSON.stringify({
@@ -55,11 +65,6 @@ process.env.CORS = JSON.stringify({
     "http://localhost:80",
     "http://localhost:8080", //VUE develop
     `http://${process.env.BASE_URL}:8080`, //VUE develop
-    "http://ssaludmoreno.onrender.com",
-    "http://www.ssaludmoreno.com",
-    "http://www.secretariadesaludmoreno.com",
-    "http://192.168.185.9",
-    "http://192.168.104.6",
     `https://${process.env.BASE_URL}`,
     `https://${process.env.BASE_URL}:${process.env.PORT}`,
     `https://${process.env.BASE_URL}:443`,
@@ -68,13 +73,7 @@ process.env.CORS = JSON.stringify({
     "https://localhost:443",
     "https://localhost:8080", //VUE develop
     `https://${process.env.BASE_URL}:8080`, //VUE develop
-    "https://ssaludmoreno.onrender.com",
-    "https://www.ssaludmoreno.com",
-    "https://www.secretariadesaludmoreno.com",
-    "https://192.168.185.9",
-    "https://192.168.104.6",
-    "https://www.google.com",
-  ], //servidor que deseas que consuma(FrontEnd) o (*) en caso que sea acceso libre
+  ], //servidor que deseas que consuma (FrontEnd) o (*) en caso que sea acceso libre
   credentials: true,
   methods: ["OPTIONS", "GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
   allowedHeaders: ["Origin", "Content-Type", "Accept", "Authorization", "TimezoneOffset", "token"],

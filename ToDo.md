@@ -27,16 +27,17 @@
 
 <!-- #### Enviroment (Entorno)
 
-|         |    SERVER    | OFFICE  |  HOME   |
-| :------ | :----------: | :-----: | :-----: |
-| S.O.    | Ubuntu 20.04 |  W 11   |  W 11   |
-| MongoDB |    5.0.32    | 5.0.32  | 5.0.32  |
-| Node    |   20.20.1    | 24.14.0 | 24.14.0 |
-| NPM     |    10.9.2    | 11.19.0 | 11.19.0 |
-| Nodemon |     ---      | 3.1.14  | 3.1.14  |
-| PM2     |    5.4.0     |         |         |
-| Nginx   |              |         |         |
-| NVS(Dev)|     ---      |  1.7.1  |  1.7.1  |
+|         |    SERVER    |   ProxMox    | OFFICE  |  HOME   |
+| :------ | :----------: | :----------: | :-----: | :-----: |
+| ProxMox |     ---      |    9.2.21    |   ---   |   ---   |
+| S.O.    | Ubuntu 20.04 | Ubuntu 26.04 |  W 11   |  W 11   |
+| MongoDB |    5.0.32    |    9.0.04?   |  5.0.32 |  5.0.32 |
+| Node    |   20.20.1    |   26.13.0?   | 26.13.0 | 26.13.0 |
+| NPM     |   10.9.2     |   11.20.0?   | 11.20.0 | 11.20.0 |
+| PM2     |    5.4.0     |    7.1.1?    |   ---   |   ---   |
+| Nginx   |     ---      |    1.31.8?   |   ---   |   ---   |
+| NVS(Dev)|     ---      |     ---      |  1.7.1  |  1.7.1  |
+| Nodemon |     ---      |     ---      |  3.1.14 |  3.1.14 |
 
 ```bat
 # Go into the repository
@@ -81,6 +82,24 @@ $ npm ls
 
 ### En Progreso - W.I.P. (Work in Progress)
 
+- [ ] ‼️‼️ CIPRES - ERROR -> "CIPRES: La Edad del paciente está afuera del rango permitido para el plan de vacunación y dosis ingresado."
+  - [ ] Caso 1 FALLA: Medina, Fausto; 71166366 (ID 40850493);
+        Fecha Aplicacion: 2026-10-21, Fecha Nac: 2026-08-18
+        Pentavalente DPT HB Hib; 1era; calendario, 64 dias (vacuna 130 (Quintuple), plan 448).
+        Envio -> "cipres_fecha" : ISODate("2026-11-18T14:27:27.834Z")
+        Respuesta -> "CIPRES: La Edad del paciente está afuera del rango permitido para el plan de vacunación y dosis ingresado."
+  - [ ] Caso 2 FALLA: Chavez Churquino, Ciro Agustin; SIN DNI (ID 43644496); (RESPONSABLE 37787099)
+        Fecha Aplicacion: 2026-11-16, Fecha Nac: 2026-08-19
+        Pentavalente DPT HB Hib; 1era; calendario, 89 dias (vacuna 130 (Quintuple), plan 448).
+        Envio -> "cipres_fecha" : ISODate("2026-11-16T14:54:57.467Z")
+        Respuesta -> "CIPRES: La Edad del paciente está afuera del rango permitido para el plan de vacunación y dosis ingresado."
+  - [ ] Caso 3 BIEN: Zabala, Jazmin Luna; 71166440 (ID 43685590);
+        Fecha Aplicacion: 2026-11-12, Fecha Nac: 2026-09-09
+        Pentavalente DPT HB Hib; 1era; calendario, 64 dias (vacuna 130 (Quintuple), plan 448).
+        Envio -> "cipres_fecha" : ISODate("2026-11-12T16:37:31.399Z")
+        Respuesta -> "CIPRES: 66349930."
+  - [ ] Hipotesis: Ni idea, ver como fue cargado y como se ve en el CIPRES. (Ya no tengo usuario para ver la interfaze del CIPRES)
+
 - [ ] ‼️ CIPRES - ERROR -> Paciente: Internal Server Error. or Paciente: CIPRES Internal Server Error.
       Posible documento del responsable esta mal? ver casos de mayores del año, consultar a CIPRES
       MAIL A CIPRES CONSULTA POR LA RESPUESTA "Internal Server Error".
@@ -92,8 +111,6 @@ $ npm ls
         Paciente: CIPRES Bad Gateway.
         CIPRES: Bad Gateway.
         Paciente: CIPRES undefined.
-
-- [ ] ‼️ FARMACIA - Ingreso -> revisar los ya ingresados como procedencia "Municipal" pero con proveedor "Bonaerenses".
 
 - [ ] ‼️ SISTEMA - Paciente -> index de documentos unicos.
       los DNI mayores a 9.999.999 no deberian repetirse sin importar el sexo.
@@ -112,11 +129,17 @@ $ npm ls
 
 - [ ] FARMACIA - Ingreso -> "empaque_qty"
   - [ ] "Empaque" -> en base al Alta del insumo con "Blister x Unidades", "Frasco x Unidades".
+- [ ] FARMACIA - Ingreso -> "precio_unitario"
+  - [ ] "Precio Unitario" -> al momento del ingreso, como opcional, del precio unitario de los productos.
 
 - [ ] FARMACIA - Fracciones de productos (blíster o envase vs unidades sueltas)
   - [ ] Stock de Insumos -> Insumo con empaque de "x Unidades" -> agregar nuevo campo "empaque_qty" para hacer inequivoco el producto en stock "Blister x Unidades", "Frasco x Unidades".
   - [ ] Ingreso de Insumos -> Insumo con empaque de "x Unidades" -> agregar nuevo campo "empaque_qty" -> validacion e informar, no restringir, cantidad multiplo de "empaque_qty".
   - [ ] Transferencia de Insumos -> validacion e informar, no restringir, cantidad multiplo de "empaque_qty".
+
+- [ ] FARMACIA - NO Entregado -> como Entregas pero que no se pudo satisfacer la demanda, para saber quien solicito. (estadistica demanda insatisfecha) (SI QUE SEA NOMINAL)
+  - [ ] Farmacia - Entregas -> Crear nueva pagina de Faltantes similar a Entregas y Solicitudes, cantidad de insumo mostrando (recomendado y stock), Liberar seleccion de todos los insumos para ver que y quien pidio en las salas.
+  - [ ] Farmacia - Entregas -> Solapa en la misma Entrega para cargar los faltantes de la receta.
 
 ---
 
@@ -171,10 +194,6 @@ $ npm ls
   - [ ] Sin Obra Social -> RESAPRO - CIPRES??
   - [ ] OS PAMI (ObraSocial : "INSTITUTO NACIONAL DE SERVICIOS SOCIALES PARA JUBILADOS Y PENSIONADOS" - INSSJP) -> exportar csv -> Nombre, Apellido, DNI, Número de Trámite del DNI y Medicación.
   - [ ] OS IOMA (ObraSocial : "O.S.P. BUENOS AIRES (IOMA)") y Resto de OS -> Impresion Formulario SAMO F5 autocompletado. (IOMA Nro de Afiliado)
-
-- [ ] FARMACIA - NO Entregado -> como Entregas pero que no se pudo satisfacer la demanda, para saber quien solicito. (estadistica demanda insatisfecha) (SI QUE SEA NOMINAL)
-  - [ ] Farmacia - Entregas -> Crear nueva pagina de Faltantes similar a Entregas y Solicitudes, cantidad de insumo mostrando (recomendado y stock), Liberar seleccion de todos los insumos para ver que y quien pidio en las salas.
-  - [ ] Farmacia - Entregas -> Solapa en la misma Entrega para cargar los faltantes de la receta.
 
 ---
 
@@ -244,9 +263,10 @@ $ npm ls
 - BACK
   - [ ] Migrar "sumarProps" => "arrayFromSumarPropsInArrays"
   - [ ] ‼️ Independizar y crear script para generar los ssl certificated for ip intranet.
-        [SSL LOCAL](https://deliciousbrains.com/ssl-certificate-authority-for-local-https-development/)
-        [generate-a-self-signed-SSL](https://stackoverflow.com/questions/10175812/how-to-generate-a-self-signed-ssl-certificate-using-openssl?answertab=trending#tab-top)
-        [How SSL LOCAL](https://www.section.io/engineering-education/how-to-get-ssl-https-for-localhost/)
+    - [ ] Revisar si certificado existe en la ubicacion deseada y si no existe crearlo, verificar fecha tambien?.
+          [SSL LOCAL](https://deliciousbrains.com/ssl-certificate-authority-for-local-https-development/)
+          [generate-a-self-signed-SSL](https://stackoverflow.com/questions/10175812/how-to-generate-a-self-signed-ssl-certificate-using-openssl?answertab=trending#tab-top)
+          [How SSL LOCAL](https://www.section.io/engineering-education/how-to-get-ssl-https-for-localhost/)
 - FRONT
   - ESLINT ->
     - [x] :pagination.sync="paginacion" -> @update:pagination="paginacion = $event"

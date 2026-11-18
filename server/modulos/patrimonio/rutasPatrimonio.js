@@ -356,7 +356,7 @@ app.delete(
 
 // ============================
 // Mostrar Objetos de inventario segun filtro, "select", {orden}, "limite"
-//    opcional: populate {area, lugar, usuario_eliminacion, usuario_verifico}
+//    opcional: populate {area, lugar, usuario_eliminacion, usuario_verifico, usuario_modifico}
 // ============================
 app.get(
   "/patrimonio/buscar",
@@ -462,6 +462,9 @@ app.get(
       }
       if (populate?.usuario_verifico) {
         objetosDB.populate("usuario_verifico", "nombre apellido");
+      }
+      if (populate?.usuario_modifico) {
+        objetosDB.populate("usuario_modifico", "nombre apellido");
       }
       objetosDB = await objetosDB.lean().exec();
 

@@ -27,6 +27,17 @@
 
 ---
 
+### [1.7.20261118] - 2026-11-18
+
+- ✨ Added a Sistema - Frontend => Se agrego Script para compilacion en subruta (gisam), +publicPath +BASE_URL +outputDir +OUTPUT_DIR.
+- ✨ Added a Sistema - Backend => Se agrego la variable de entorno SUBFOLDER_APP, para ejecutar mas comodamente el servidor desde subrutas.
+- 📈 Improved a Sistema - Backend => Se mejora el manejo del "entorno" donde se ejecuta el servidor, env.HEROKU -> env.TRUST_PROXY.
+- 📈 Improved a Sistema - Backend => Se actualizo el codigo de carga de rutas (await/async nativo), ademas re-ordenamiento jerarquico, más nuevas rutas de chequeo de estado (api/health y api/ping) y por ultimo la creacion de la ruta dinamica de la ubicacion de la API (config.json) para que lo consuma el Front sin necesidad de estar creandolo a mano en cada actualizacion o entorno.
+- 🚨 Changed a Sistema - Backend => Se cambio el nombre del certificado ssalud.pem -> gisam.pem.
+
+- 🚨 Changed a Vacunas - Reportes => Vacuna Poblacion Objetivo Anual, ahora no es segun grupo etario, se configura segun la dosis y tiene encuenta el objetivo de solo embarazadas por separado.
+- 📈 Improved a Patrimonio - Excel Exportacion de Bienes => Se agregaron muchas propiedades faltantes, y "Detalle" ahora se llama "Descripcion" como en el resto de la interface web.
+
 ### [1.7.20261019] - 2026-10-19
 
 - 🩹 Fixed a Farmacia - Filtros/Ingresos => La procedencia Bonaerenses, ahora se carga correctamente y no como "Municipal" (otros proveedores). Reportado por Direccion de Farmacia.

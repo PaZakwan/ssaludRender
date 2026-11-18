@@ -2,9 +2,28 @@ En esta carpeta van los archivos para los cerificados del https (SSL/TLS).
 
 "dhparam.pem"
 
-"ssalud.crt.pem"
+"gisam.crt.pem"
 
-"ssalud.key.pem"
+"gisam.key.pem"
+
+AUTOFIRMADO:
+
+sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout /etc/ssl/private/nginx-selfsigned.key \
+  -out /etc/ssl/certs/nginx-selfsigned.crt \
+  -subj '/C=AR/ST=Buenos Aires/L=Moreno/O=GISAM/OU=Informatica Salud/CN=192.168.104.7/emailAddress=infosaludmoreno@gmail.com' \
+  -addext 'subjectAltName = IP:192.168.104.7, IP:192.168.104.6, IP:192.168.185.9, IP:127.0.0.1, IP:0:0:0:0:0:0:0:1, DNS:localhost, DNS:salud.mmoreno.net, DNS:salud.moreno.gob.ar'
+
+  Country Name (2 letter code) [AU]: AR
+  State or Province Name (full name) [Some-State]: Buenos Aires
+  Locality Name (eg, city) []: Moreno
+  Organization Name (eg, company) [Internet Widgits Pty Ltd]: GISAM
+  Organizational Unit Name (eg, section) []: Informatica Salud
+  Common Name (e.g. server FQDN or YOUR name) []: 192.168.104.7  <-- LA IP DE NGINX
+  Email Address []: infosaludmoreno@gmail.com
+
+  # Este no es necesario actualizar al año ni al cambiar IP
+  sudo openssl dhparam -out /etc/ssl/certs/dhparam.pem 2048
 
 Bibliografia:
 
