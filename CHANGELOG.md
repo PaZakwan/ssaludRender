@@ -27,6 +27,23 @@
 
 ---
 
+### [1.7.20261216] - 2026-12-16
+
+- 🎄 Changed a Sistema - Navidad => Ahora los logos y el sonido de error tiene un estilo navideño.
+- 📈 Improved a Sistema - Frontend => Ahora se crea el archivo config.json en public/static dinamicamente con la ubicacion de la API segun el entorno de desarrollo donde se ejecuta (serve Dev) para que luego lo consuma el Front y se actualizo/unifico el codigo que carga la dicha ruta en el Front (obtenerAPIURL).
+- 🩹 Fixed a Sistema - Backend => Logs de desarrollo (Morgan).
+- 📈 Improved a Sistema - Backend => Actualizacion grande de Mongoose (libreria para la base de datos), 8.x -> 9.x.
+
+- 🩹 Fixed a Patrimonio - Editar => Los Bienes de Categorias "Insumos" no se podian Editar, no dejaba guardar los cambios, interpretaba su mismo "Modelo" como si fuera uno ageno.
+
+- ✨ Added a Farmacia - Faltantes => Demanda Insatisfecha -> Ahora se puede cargar las dispensas (Entregas de Medicacion) que no pudieron ser satisfechas por falta de stock, la carga se realiza desde la misma ventana (Dialog) donde se cargan las dispensas o tambien desde la misma pagina donde se puede ver la "Demanda Insatisfecha".
+- 📈 Improved a Farmacia - Listas => Se mejoro la visualizacion de los mensajes de errores en listas de insumos, ahora enumerados (Ingresos, Entregas, Solicitudes, Etc).
+- 🚨 Changed a Farmacia - Entrega => El Step de HICLEM (Historial Gral), ahora se autocarga con los datos previos, para acelerar las entregas. Solicitado por Farmacia y autorizado por Macorin.
+
+- 📈 Improved a Vacunas - Listas => Se mejoro la visualizacion de los mensajes de errores en listas de insumos, ahora enumerados (Ingresos, Aplicaciones, Solicitudes, Etc).
+
+- 🚨 Changed a Bromatologia - PDFs => A los Reportes de Analisis y al "Protocolo de Desinfeccion" se les cambio el Pie de Pagina: GRAHAM BELL 2478, TE 0237-4669234 -> JUAN O'BRIEN 2989 - Sin Telefono.
+
 ### [1.7.20261118] - 2026-11-18
 
 - ✨ Added a Sistema - Frontend => Se agrego Script para compilacion en subruta (gisam), +publicPath +BASE_URL +outputDir +OUTPUT_DIR.
@@ -78,8 +95,6 @@
 
 - ✨ Added a Sistema - Paciente => En la ventana de Alta/Edicion del Paciente ahora es posible buscar en los sistemas nacionales si el paciente tiene Obra Social en el Padrón Único Consolidado Operativo (PUCO) y auto completa el campo de la Obra Social.
 - 🚨 Changed a Sistema - Paciente => En HICLEM ahora solamente autocompleta los datos de busqueda, si y solo si se da de alta a un paciente y no se realizo ninguna busqueda previa, este cambio permite conservar los campos de busqueda al dar de alta/edicion de pacientes.
-
----
 
 ### [1.7.20260629] - 2026-06-29
 

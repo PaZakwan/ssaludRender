@@ -8,6 +8,7 @@ const {isVacio, isObjectIdValid, dateUTC} = require(process.env.MAIN_FOLDER + "/
 
 const {modificarStockInc} = require("./farmaciaHelper");
 const InsumoEntrega = require("./models/insumo_entrega");
+const FarmaciaFaltante = require("./models/farmacia_faltante");
 
 const app = express();
 
@@ -25,8 +26,11 @@ const listaEntregas = [
   // "vencimiento",
   // "retirado",
   // "recibido",
-  // "retirado",
   // "nombre", (para errores)
+
+  "insumos_faltantes",
+  // "insumo",
+  // "cantidad",
 
   // entrega
   "profesional",
@@ -111,6 +115,7 @@ app.get(
       let entregasDB = await InsumoEntrega.aggregate()
         .match(filtro)
         .sort({fecha: -1, _id: -1})
+        // para paginacion usar aca -> .skip() y .limit()
         .lookup({
           from: "areas",
           localField: "origen",
@@ -216,41 +221,68 @@ app.put(
       }
 
       let errors = [];
-      let entregaDB = null;
       body.retirado = new Date();
       body.usuario_creador = req.usuario.id;
 
-      // recorrer array de insumos
-      for (const insumo of body.insumos) {
-        entregaDB = null;
-        let stockDB = null;
+      // recorrer array de insumos (entregas)
+      for (const entrega of Array.isArray(body.insumos) ? body.insumos : []) {
+        let stockDB = await modificarStockInc(
+          body.origen,
+          entrega.insumo,
+          entrega.cantidad,
+          "resta"
+        );
 
-        stockDB = await modificarStockInc(body.origen, insumo.insumo, insumo.cantidad, "resta");
-
-        if (!stockDB || (stockDB && stockDB.err)) {
-          // o si tira error..
+        if (!stockDB || stockDB?.err) {
+          // stock error...
           errors.push({
-            message: `${insumo.insumo.insumoDB} - Modificar Stock - ${
+            message: `${entrega.insumo?.insumoDB} - Modificar Stock - ${
               stockDB?.err ?? "No contemplado"
             }.`,
             type: "Modificar Stock",
           });
         } else {
-          // modifico stock sin error (guarda entrega)
-          entregaDB = await new InsumoEntrega({
-            ...body,
-            insumo: insumo.insumo.insumo,
-            procedencia: insumo.insumo.procedencia,
-            lote: insumo.insumo.lote,
-            vencimiento: insumo.insumo.vencimiento,
-            cantidad: insumo.cantidad,
-          }).save();
-          if (entregaDB === null) {
+          // stock modificado (guarda entrega)
+          try {
+            await new InsumoEntrega({
+              ...body,
+              insumo: entrega.insumo.insumo,
+              procedencia: entrega.insumo.procedencia,
+              lote: entrega.insumo.lote,
+              vencimiento: entrega.insumo.vencimiento,
+              cantidad: entrega.cantidad,
+            }).save();
+          } catch (error) {
             errors.push({
-              message: `${insumo.insumo.insumoDB} - Guardar Entrega Error`,
+              message: `${entrega.insumo?.insumoDB} - Guardar Entrega Error`,
               type: "Guardar Entrega",
+              error: error.message,
             });
           }
+        }
+      }
+
+      // recorrer array de insumos_faltantes
+      for (const faltante of Array.isArray(body.insumos_faltantes) ? body.insumos_faltantes : []) {
+        // guarda faltante
+        try {
+          await new FarmaciaFaltante({
+            usuario_creador: body.usuario_creador,
+            fecha: new Date(),
+            origen: body.origen,
+            paciente: body.paciente,
+            fecha_prescripcion: body.fecha_prescripcion,
+            profesional_MP: body.profesional_MP,
+            profesional_MN: body.profesional_MN,
+            insumo: faltante.insumo,
+            cantidad: faltante.cantidad,
+          }).save();
+        } catch (error) {
+          errors.push({
+            message: `${faltante.insumo?.insumoDB} - Guardar Faltante Error`,
+            type: "Guardar Faltante",
+            error: error.message,
+          });
         }
       }
 
@@ -286,8 +318,7 @@ app.delete(
   async (req, res) => {
     try {
       // buscar entrega
-      let entregaDB = null;
-      entregaDB = await InsumoEntrega.findOne({_id: req.params.id}).exec();
+      let entregaDB = await InsumoEntrega.findOne({_id: req.params.id}).exec();
       if (!entregaDB) {
         return errorMessage(res, {message: "Entrega no encontrada."}, 404);
       }
@@ -317,8 +348,7 @@ app.delete(
 
       // recuperar stock
       if (entregaDB.retirado) {
-        let stockDB = null;
-        stockDB = await modificarStockInc(
+        let stockDB = await modificarStockInc(
           entregaDB.origen,
           {
             insumo: entregaDB.insumo,
@@ -329,18 +359,17 @@ app.delete(
           entregaDB.cantidad
         );
         // si hay un error Salir
-        if (!stockDB || (stockDB && stockDB.err)) {
+        if (!stockDB || stockDB?.err) {
           return errorMessage(
             res,
-            {message: "Problemas con la Base de Datos (recuperar el Stock)."},
+            {message: "Problemas con recuperar el Stock (Base de Datos)."},
             507
           );
         }
       }
 
       // buscar y borrar
-      let entregaBorrada = null;
-      entregaBorrada = await InsumoEntrega.findOneAndDelete({_id: req.params.id}).exec();
+      let entregaBorrada = await InsumoEntrega.findOneAndDelete({_id: req.params.id}).exec();
       if (!entregaBorrada) {
         return errorMessage(res, {message: "Entrega no encontrada."}, 404);
       }

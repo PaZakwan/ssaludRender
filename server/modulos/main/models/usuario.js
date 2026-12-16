@@ -10,7 +10,7 @@ const permisosFarmacia = new mongoose.Schema({
     min: 0,
     max: 1,
   },
-  // Permite la carga de ingresos con proveedores(procedencia Municipal)
+  // Permite la carga de ingresos con proveedores (procedencia Municipal)
   proveedores: {
     type: Number,
     min: 0,
@@ -39,11 +39,11 @@ const permisosFarmacia = new mongoose.Schema({
       max: 1,
     },
   },
-  // entrega de insumos (No Vacunas) a pacientes
+  // entrega de insumos a pacientes
   entregas: {type: [{type: mongoose.Schema.Types.ObjectId, ref: "Area"}], default: void 0},
   // visualizacion de stock del area...
   stock: {type: [{type: mongoose.Schema.Types.ObjectId, ref: "Area"}], default: void 0},
-  // gestion del area: opciones, solicitudes propias, entradas, clearing, descartes, reportes locales.
+  // gestion del area: opciones, solicitudes propias, ingresos, clearing, descartes, reportes locales.
   gestion: {type: [{type: mongoose.Schema.Types.ObjectId, ref: "Area"}], default: void 0},
 });
 
@@ -267,18 +267,16 @@ usuarioSchema.methods.toJSON = function () {
   return userObject;
 };
 
-usuarioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
-  const update = this.getUpdate();
-
-  if ((update.$set && !update.$set.lastLogin) || (!update.$set && !update.lastLogin)) {
-    if (update.$set) {
+usuarioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
+  if (this.getUpdate().$set) {
+    if (!this.getUpdate().$set.lastLogin) {
       this.getUpdate().$set.updatedAt = new Date();
-    } else {
+    }
+  } else {
+    if (!this.getUpdate().lastLogin) {
       this.getUpdate().updatedAt = new Date();
     }
   }
-
-  next();
 });
 
 module.exports = mongoose.model("Usuario", usuarioSchema);

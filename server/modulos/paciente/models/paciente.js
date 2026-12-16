@@ -310,7 +310,7 @@ pacienteSchema.virtual("edad").get(function () {
   }
 });
 
-pacienteSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+pacienteSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
@@ -322,8 +322,6 @@ pacienteSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (ne
   } else if (this.getUpdate().hist_tuberculosis) {
     this.getUpdate().hist_tuberculosis.updatedAt = new Date();
   }
-
-  next();
 });
 
 mongoose.connections[1].model("Paciente", pacienteSchema);

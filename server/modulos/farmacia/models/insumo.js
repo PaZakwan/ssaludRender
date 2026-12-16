@@ -103,14 +103,12 @@ InsumoSchema.virtual("nombreC").get(function () {
   }
 });
 
-InsumoSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+InsumoSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-
-  next();
 });
 
 module.exports = mongoose.model("Insumo", InsumoSchema, "Insumos");

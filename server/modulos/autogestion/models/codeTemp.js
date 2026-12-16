@@ -39,14 +39,12 @@ codeSchema.virtual("fechaCodeSend").get(function () {
   }
 });
 
-codeSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+codeSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.fechaExpira = new Date(+new Date() + 10 * 60 * 1000);
   } else {
     this.getUpdate().fechaExpira = new Date(+new Date() + 10 * 60 * 1000);
   }
-
-  next();
 });
 
 module.exports = mongoose.model("VerificationCode", codeSchema, "VerificationCode");

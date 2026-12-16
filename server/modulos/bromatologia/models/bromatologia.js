@@ -194,14 +194,12 @@ bromatologiaSchema.virtual("direccion").get(function () {
   }
 });
 
-bromatologiaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+bromatologiaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-
-  next();
 });
 
 module.exports = mongoose.model("Bromatologia", bromatologiaSchema);

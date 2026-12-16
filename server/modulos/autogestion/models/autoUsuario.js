@@ -135,18 +135,16 @@ autoUsuarioSchema.methods.toJSON = function () {
   return userObject;
 };
 
-autoUsuarioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
-  const update = this.getUpdate();
-
-  if ((update.$set && !update.$set.lastLogin) || (!update.$set && !update.lastLogin)) {
-    if (update.$set) {
+autoUsuarioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
+  if (this.getUpdate().$set) {
+    if (!this.getUpdate().$set.lastLogin) {
       this.getUpdate().$set.updatedAt = new Date();
-    } else {
+    }
+  } else {
+    if (!this.getUpdate().lastLogin) {
       this.getUpdate().updatedAt = new Date();
     }
   }
-
-  next();
 });
 
 module.exports = mongoose.model("autoUsuario", autoUsuarioSchema);

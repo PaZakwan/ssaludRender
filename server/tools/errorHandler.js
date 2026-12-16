@@ -48,6 +48,10 @@ const errorMessage = function (res, error, statusTemp) {
       error.errors = Object.entries(error.errors).map(([key, value]) => `${key}: ${value.message}`);
       msjtemp = "";
       break;
+    case "CastError":
+      status = 400;
+      msjtemp = `${error.path}: El valor '${error.value}' no tiene formato valido.`;
+      break;
 
     // MongoDB Errors
     case "MongoServerError":

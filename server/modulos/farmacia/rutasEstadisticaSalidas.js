@@ -499,9 +499,6 @@ app.get(
                 $ifNull: ["$detalle_entregas.insuficiencia_renalDB", "$noRetornaNada"],
               },
             })
-            .addFields({
-              cant_min: {$cond: [{$eq: ["$cantidad", 0]}, "$cant_min", "$noRetornaNada"]},
-            })
             // borrar detalle
             .project({
               detalle_entregas: 0,

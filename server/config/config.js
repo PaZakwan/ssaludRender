@@ -37,7 +37,8 @@ if (!process.env.BASE_URL) {
   const ip = Object.values(require("os").networkInterfaces())
     .flat()
     .reduce(
-      (ip, {internal, family, address}) => ip || (!internal && family === "IPv4" && address),
+      (ip, {internal, family, address}) =>
+        ip || (!internal && (family === "IPv4" || family === 4) && address),
       ""
     );
   process.env.BASE_URL = ip;

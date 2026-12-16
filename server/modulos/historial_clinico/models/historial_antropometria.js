@@ -97,14 +97,12 @@ HistorialAntropometriaSchema.virtual("IMC").get(function () {
   // Rojo = Obesidad (IMC >30)
 });
 
-HistorialAntropometriaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+HistorialAntropometriaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-
-  next();
 });
 
 module.exports = mongoose.model("HistorialAntropometria", HistorialAntropometriaSchema);

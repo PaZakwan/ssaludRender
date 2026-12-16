@@ -100,22 +100,35 @@ $ npm ls
         Respuesta -> "CIPRES: 66349930."
   - [ ] Hipotesis: Ni idea, ver como fue cargado y como se ve en el CIPRES. (Ya no tengo usuario para ver la interfaze del CIPRES)
 
-- [ ] ‼️ CIPRES - ERROR -> Paciente: Internal Server Error. or Paciente: CIPRES Internal Server Error.
-      Posible documento del responsable esta mal? ver casos de mayores del año, consultar a CIPRES
-      MAIL A CIPRES CONSULTA POR LA RESPUESTA "Internal Server Error".
-      Persona Creada en CIPRES, SIN CODIGO DE CIPRES(SUMAR) y SIN RESPONSABLE o.o, creo que es lo que me esta generando el error.
-
 - [/] ‼️ CIPRES - ERROR -> nuevos mensajes... => "Servicio de CIPRES no accesible, re-intente mas tarde."
   - [ ] FALTA TESTEAR
+        CIPRES: Bad Gateway.
         Paciente: connect ETIMEDOUT 170.155.150.51:443.
         Paciente: CIPRES Bad Gateway.
-        CIPRES: Bad Gateway.
         Paciente: CIPRES undefined.
+        Paciente: Internal Server Error.
+        Paciente: CIPRES Internal Server Error.
 
 - [ ] ‼️ SISTEMA - Paciente -> index de documentos unicos.
       los DNI mayores a 9.999.999 no deberian repetirse sin importar el sexo.
       los DNI menores a 10.000.000 pueden repetirse solo si sexo es diferente (Masculino y Femenino) y fecha de nacimiento menor a 1950.
       los documentos que no son DNI no deberian repetirse sin importar el sexo.
+
+- [ ] ‼️‼️‼️‼️ (YANINA) FARMACIA - NO Entregado -> como Entregas pero que no se pudo satisfacer la demanda, para saber quien solicito. (estadistica Demanda Insatisfecha) (SI QUE SEA NOMINAL)
+  - [/] Farmacia - FRONT ->
+    <!-- <v-icon>fa-solid fa-house-medical-circle-exclamation</v-icon> -->
+    - [x] Farmacia - Entregas -> Se le agrego una lista de Faltantes.
+    - [x] Farmacia - Faltantes -> Expand de Insumos Faltantes - Demanda Insatisfecha.
+    - [x] Farmacia - Faltantes -> Buscador por insumo categoria, con "reporte gral" y "reporte nominal"; similar a insumoEntregaBuscar (con el mismisimo boton de Enrtega).
+    - [x] Farmacia - Faltantes -> Reportes => "reporte gral" y "reporte nominal".
+    - [ ] Farmacia - Buscadores -> Agregar busqueda Nominal donde corresponda.
+  - [/] Farmacia - BACK ->
+    - [x] Farmacia - Faltantes -> crear modelo como el de solicitud?
+          usuario_creador, fecha, origen, paciente (que datos mostrar?), fecha_prescripcion, profesional_MP, profesional_MN, insumo, cantidad
+    - [x] Farmacia - Entregas -> En la ruta de entregas guardar tambien los faltantes.
+    - [x] Farmacia - Faltantes -> crear rutas para el "Buscador" por insumo categoria (agregar busqueda Nominal) (get/delete); similar a rutasEntregas.
+    - [x] Farmacia - Faltantes -> Reportes => "reporte gral" y "reporte nominal".
+    - [ ] Farmacia - Gets -> Agregar busqueda Nominal donde corresponda.
 
 - [ ] FARMACIA - Transferencias -> boton para rechazar las transferencias y que vuelvan al stock del lugar que las envía.
       motivo_rechazo (String); insumos[].rechazado (Date)
@@ -137,9 +150,8 @@ $ npm ls
   - [ ] Ingreso de Insumos -> Insumo con empaque de "x Unidades" -> agregar nuevo campo "empaque_qty" -> validacion e informar, no restringir, cantidad multiplo de "empaque_qty".
   - [ ] Transferencia de Insumos -> validacion e informar, no restringir, cantidad multiplo de "empaque_qty".
 
-- [ ] FARMACIA - NO Entregado -> como Entregas pero que no se pudo satisfacer la demanda, para saber quien solicito. (estadistica demanda insatisfecha) (SI QUE SEA NOMINAL)
-  - [ ] Farmacia - Entregas -> Crear nueva pagina de Faltantes similar a Entregas y Solicitudes, cantidad de insumo mostrando (recomendado y stock), Liberar seleccion de todos los insumos para ver que y quien pidio en las salas.
-  - [ ] Farmacia - Entregas -> Solapa en la misma Entrega para cargar los faltantes de la receta.
+- [ ] FARMACIA - Transferencias -> En Remitos agregar las Direcciones de las Areas. Propuesto por Bromatologia, Autorizado por MI. JAJAJAJA
+- [ ] FARMACIA - Solicitudes -> Posibilidad de agregar alguna Observacion por parte del solicitante, nueva nota con direccion o alguna nota varias.
 
 ---
 
@@ -284,7 +296,6 @@ $ npm ls
       - [ ] touchstart: (si es el main dedo) en el componente que activa el drag, agregar el listener de touchend y avisa la lectura del touchmove Global;
       - [ ] mouseup: quita listener del mouseup y avisa al mousemove Global que deja de leer;
             REVISAR -> useDraggable: Su único trabajo es mover un elemento del DOM de forma activa.
-  - [ ] Revisar/modificar/quitar => vue-axios -> axios centralizado en un archivo con interceptores -> usarlo en Store y Router.
 
 #### REUNION Farmacia Adulto 2024-10-18
 
@@ -682,12 +693,11 @@ FRONT
     - [ ] MongoDB => 6.0 -> 7.0 (7 dias)
     - [ ] MongoDB => 7.0 -> 8.0 (7 dias)
 
-- [ ] ‼️ BACK - Actualizar (Express, Mongoose) =>
+- [ ] ‼️ BACK - Actualizar (Express) =>
       <progress value="0" max="100"></progress> 0%
   - [ ] Fase: Desarrollar Steps
     - [x] Instalar ESLint.
     - [ ] express => 4.21.2 -> 5.2.1 (Breaking Changes, Rutas changes)
-    - [ ] Mongoose => 8.21.0 -> 9.x.x (MongoDB v6.0+)
 
 - [ ] Areas -> Migrar subsecretarias a areas y borrar el campo subsecretaria.
 
@@ -719,15 +729,6 @@ FRONT
       https://stackoverflow.com/questions/7101703/how-do-i-make-case-insensitive-queries-on-mongodb/40914826#40914826
       https://www.mongodb.com/docs/v4.4/core/index-case-insensitive/#case-insensitive-indexes-on-collections-with-a-default-collation
       https://www.mongodb.com/docs/manual/reference/collation/
-
-- [ ] Ver Mongoose (Server) -> Validaciones con Unique.
-      En Validacion.. Consultar a Mongo si existe.. y evitar la siguiente consulta.. (doble Mongo si no exisitia)
-      https://stackoverflow.com/questions/13580589/mongoose-unique-validation-error-type/70722045#70722045
-      En Post Validation.. MongoDB respondio con error de unique validation... (Mongo solo ejecuta una vez)
-      https://thecodebarbarian.com/mongoose-error-handling#:~:text=Mongoose%20error%20handling%20middleware%20gives,error%20formatting%20for%20your%20API.
-      En Express Error errorHandlers
-      https://stackoverflow.com/questions/67373356/handling-mongoose-query-errors-in-express-js/67373603#67373603
-      https://expressjs.com/en/guide/error-handling.html
 
 - [ ] Ver Mongoose (Server) -> uniqueCaseInsensitive: true, en modelos correspondiente.
       https://stackoverflow.com/questions/33736192/mongo-unique-index-case-insensitive/41501310#41501310

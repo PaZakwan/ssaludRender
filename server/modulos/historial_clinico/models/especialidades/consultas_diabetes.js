@@ -95,13 +95,12 @@ const DiabetesSchema = new mongoose.Schema({
   },
 });
 
-DiabetesSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async function (next) {
+DiabetesSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-  next();
 });
 
 DiabetesSchema.virtual("fecha_ultimo_control").get(function () {

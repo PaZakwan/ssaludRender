@@ -175,13 +175,12 @@ const NutricionSchema = new mongoose.Schema({
 // Si el create/update tiene el campo de antecedentes_patologicos (fecha,valor,profesional)
 // Actualizar tambien tabla antecedentes_patologicos..
 
-NutricionSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async function (next) {
+NutricionSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-  next();
 });
 
 module.exports = mongoose.model("Nutricion", NutricionSchema, "HistorialConsultasNutricion");

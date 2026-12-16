@@ -199,7 +199,7 @@ const patrimonioSchema = new mongoose.Schema({
 });
 
 // antes del save()
-patrimonioSchema.pre("save", async function (next) {
+patrimonioSchema.pre("save", async function () {
   // Modelo NO REPETIBLE en Insumos...
   if (this.categoria === "Insumos") {
     const DB = await Patrimonio.find({
@@ -216,12 +216,10 @@ patrimonioSchema.pre("save", async function (next) {
       );
     }
   }
-
-  next();
 });
 
 // antes del update()
-patrimonioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async function (next) {
+patrimonioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async function () {
   // Actualiza horario de edicion
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
@@ -231,15 +229,18 @@ patrimonioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async func
 
   // Modelo NO REPETIBLE en Insumos...
   if (this.getUpdate().$set?.categoria === "Insumos" || this.getUpdate().categoria === "Insumos") {
-    const DB = await Patrimonio.find({
-      categoria: "Insumos",
-      modelo: this.getUpdate().$set?.modelo?.trim() ?? this.getUpdate().modelo?.trim(),
-    })
+    const DB = await this.model
+      .find({
+        categoria: "Insumos",
+        modelo: this.getUpdate().$set?.modelo?.trim() ?? this.getUpdate().modelo?.trim(),
+      })
       .select("_id id")
       .lean()
       .exec();
 
-    if (DB.length > 0 && !DB.some((obj) => obj?._id === this.getFilter()._id)) {
+    const filterId = this.getFilter()._id?.toString();
+    if (DB.length > 0 && !DB.some((obj) => obj?._id?.toString() === filterId)) {
+      // "ninguno coincide" (todos son diferentes al filterId)
       // Esta Repetido y No es el mismo
       throw new Error(
         `El Modelo (${
@@ -248,8 +249,6 @@ patrimonioSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async func
       );
     }
   }
-
-  next();
 });
 
 // para usarlo en el Schema.pre("save")

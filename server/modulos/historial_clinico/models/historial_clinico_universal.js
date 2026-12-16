@@ -88,18 +88,13 @@ const HistorialClinicoUniversalSchema = new mongoose.Schema({
   },
 });
 
-HistorialClinicoUniversalSchema.pre(
-  ["findOneAndUpdate", "updateOne", "updateMany"],
-  function (next) {
-    if (this.getUpdate().$set) {
-      this.getUpdate().$set.updatedAt = new Date();
-    } else {
-      this.getUpdate().updatedAt = new Date();
-    }
-
-    next();
+HistorialClinicoUniversalSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
+  if (this.getUpdate().$set) {
+    this.getUpdate().$set.updatedAt = new Date();
+  } else {
+    this.getUpdate().updatedAt = new Date();
   }
-);
+});
 
 module.exports = mongoose.model(
   "HistorialClinico",

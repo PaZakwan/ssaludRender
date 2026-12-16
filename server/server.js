@@ -51,26 +51,41 @@ app.use(express.json());
 // Logs de request al servidor para Desarrollo
 if (process.env.NODE_ENV === "dev") {
   const morgan = require("morgan");
-  morgan.token(`status`, (req, res) => {
-    const status = (typeof res.headersSent !== `boolean` ? Boolean(res._header) : res.headersSent)
-      ? res.statusCode
-      : "x-x";
-    // get status color
-    const color =
-      status >= 500 ? 31 : status >= 400 ? 33 : status >= 300 ? 36 : status >= 200 ? 32 : 0;
-    return `\x1b[${color}m${status}\x1b[0m`;
-  });
   app.use(
-    morgan(":status :method :response-time ms - :res[content-length] B :url", {
-      // Solo Loguea las consultas al CRUD[Create, Read, Update and Delete][ABML] API (no los gets de los recursos web)
-      skip: function (req, res) {
+    morgan(
+      (tokens, req, res) => {
+        const status = tokens.status(req, res);
+        const color =
+          status >= 500 ? 31 : status >= 400 ? 33 : status >= 300 ? 36 : status >= 200 ? 32 : 0;
+
+        const coloredTimeStatusMethod = `\x1b[${color}m[${tokens.date(req, res, "iso")}] ${status} ${tokens.method(req, res)}\x1b[0m`;
+
+        let cleanUrl = tokens.url(req, res) || "";
         try {
-          return !req.originalUrl.includes("/api/");
+          cleanUrl = decodeURIComponent(cleanUrl);
         } catch (error) {
-          return false;
+          // URL malformada
+          cleanUrl = `URIError ${cleanUrl}`;
         }
+
+        return [
+          coloredTimeStatusMethod,
+          `| ip:${(req.ip || tokens["remote-addr"](req, res) || "-").replace(/^::ffff:/, "")}`,
+          `• usr:${req.usuario?.usuario ?? "anon"}`,
+          `| ${tokens["response-time"](req, res)}ms`,
+          `| ${tokens.res(req, res, "content-length") || "0"}B <->`,
+          cleanUrl,
+        ].join(" ");
       },
-    })
+      // Solo Loguea las consultas al CRUD[Create, Read, Update and Delete][ABML] API (no los gets de los recursos web)
+      {
+        skip: (req, res) => {
+          return !(req.originalUrl || req.url)?.includes("/api/");
+          // si solo queremos los Get con errores agregar ->
+          // || (req.method === "GET" && (res.statusCode || 0) < 400)
+        },
+      }
+    )
   );
 }
 

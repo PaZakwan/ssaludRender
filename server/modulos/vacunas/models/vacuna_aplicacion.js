@@ -158,7 +158,7 @@ const VacunaAplicacionSchema = new mongoose.Schema({
             ? this.getUpdate()?.$set?.vacunador || this.getUpdate()?.vacunador
             : this.vacunador;
 
-        return vacunador;
+        return Boolean(vacunador);
       },
       // "El Lote de la Vacuna a aplicar es necesario si vacunador existe.",
       "El Lote de la Vacuna a aplicar es necesario.",
@@ -173,7 +173,7 @@ const VacunaAplicacionSchema = new mongoose.Schema({
             ? this.getUpdate()?.$set?.vacunador || this.getUpdate()?.vacunador
             : this.vacunador;
 
-        return vacunador;
+        return Boolean(vacunador);
       },
       // "El Vencimiento de la Vacuna a aplicar es necesario si vacunador existe.",
       "El Vencimiento de la Vacuna a aplicar es necesario.",
@@ -243,9 +243,11 @@ const VacunaAplicacionSchema = new mongoose.Schema({
 });
 
 // Para busquedas rapidas
-VacunaAplicacionSchema.index({paciente: 1});
+VacunaAplicacionSchema.index({paciente: 1, fecha: -1});
 VacunaAplicacionSchema.index({origen: 1, insumo: 1, fecha: -1});
+VacunaAplicacionSchema.index({origen: 1, fecha: -1});
 VacunaAplicacionSchema.index({insumo: 1, fecha: -1});
+VacunaAplicacionSchema.index({fecha: -1, _id: -1});
 
 mongoose.connections[1].model("VacunaAplicacion", VacunaAplicacionSchema, "VacunaAplicaciones");
 module.exports = mongoose.model("VacunaAplicacion", VacunaAplicacionSchema, "VacunaAplicaciones");

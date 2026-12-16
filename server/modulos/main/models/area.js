@@ -81,14 +81,12 @@ const areaSchema = new mongoose.Schema({
   },
 });
 
-areaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+areaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-
-  next();
 });
 
 // Para busquedas rapidas

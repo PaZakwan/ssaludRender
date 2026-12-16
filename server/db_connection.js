@@ -11,14 +11,14 @@ mongoose.set("toObject", {virtuals: true, getters: true, versionKey: false});
 
 // Plugin global
 mongoose.plugin((schema) => {
-  schema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+  schema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
     // 'this' se refiere al objeto Query
     this.setOptions({
-      new: true,
+      // new: true, // deprecated 9.x+
+      returnDocument: "after",
       runValidators: true,
       context: "query",
     });
-    next();
   });
 });
 

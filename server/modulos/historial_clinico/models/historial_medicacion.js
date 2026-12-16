@@ -223,14 +223,12 @@ HistorialMedicacionSchema.virtual("declaracion_vencida").get(function () {
 //   // Rojo = Obesidad (IMC >30)
 // });
 
-HistorialMedicacionSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+HistorialMedicacionSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-
-  next();
 });
 
 module.exports = mongoose.model(

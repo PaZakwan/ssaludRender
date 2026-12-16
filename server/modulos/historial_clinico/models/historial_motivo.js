@@ -227,7 +227,7 @@ const HistorialMotivoSchema = new mongoose.Schema({
 });
 
 // antes del save()
-HistorialMotivoSchema.pre("save", async function (next) {
+HistorialMotivoSchema.pre("save", async function () {
   // No mismo Motivo Activo (paciente / estado : "Activo" / motivo_especialidad / descripcion)
   if (this.estado === "Activo") {
     let motivoDB = await HistorialMotivo.find({
@@ -244,17 +244,20 @@ HistorialMotivoSchema.pre("save", async function (next) {
       );
     }
   }
-
   // throw new Error(`Testiando, deberia guardarlo.`);
-
-  next();
 });
 
 // antes del update
-HistorialMotivoSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async function (next) {
+HistorialMotivoSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async function () {
+  if (this.getUpdate().$set) {
+    this.getUpdate().$set.updatedAt = new Date();
+  } else {
+    this.getUpdate().updatedAt = new Date();
+  }
+
   // No mismo Motivo Activo (paciente / estado : "Activo" / motivo_especialidad / descripcion)
   if (this.getUpdate().$set.estado === "Activo") {
-    let motivoDB = await this.model
+    const motivoDB = await this.model
       .find({
         paciente: this.getUpdate().$set.paciente,
         estado: "Activo",
@@ -264,19 +267,15 @@ HistorialMotivoSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], async
       .select("_id id")
       .lean()
       .exec();
-    if (motivoDB?.some?.((motivo) => motivo._id != this.getUpdate().$set._id)) {
+
+    const filterId = this.getFilter()._id?.toString();
+    if (motivoDB?.some?.((motivo) => motivo._id?.toString() !== filterId)) {
+      // "al menos uno es diferente" a filterId.
       throw new Error(
         `Ya existe un Mismo Motivo (Programa) "Activo", evolucione con consultas el existente.`
       );
     }
   }
-
-  if (this.getUpdate().$set) {
-    this.getUpdate().$set.updatedAt = new Date();
-  } else {
-    this.getUpdate().updatedAt = new Date();
-  }
-  next();
 });
 
 const HistorialMotivo = mongoose.model(

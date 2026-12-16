@@ -55,14 +55,12 @@ const HistorialVacunaSchema = new mongoose.Schema({
   ],
 });
 
-HistorialVacunaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (next) {
+HistorialVacunaSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
   if (this.getUpdate().$set) {
     this.getUpdate().$set.updatedAt = new Date();
   } else {
     this.getUpdate().updatedAt = new Date();
   }
-
-  next();
 });
 
 module.exports = mongoose.model("HistorialVacuna", HistorialVacunaSchema);
